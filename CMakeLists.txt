@@ -3,6 +3,14 @@ set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION TRUE)
 
+# BUILD_MINIMAL option - use -Oz for size optimization
+option(BUILD_MINIMAL "Build with size optimizations (-Oz)" OFF)
+if(BUILD_MINIMAL)
+    message(STATUS "BUILD_MINIMAL enabled - using -Oz size optimizations")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Oz")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Oz")
+endif()
+
 if (DEFINED ENV{HOST_API})
     set(HOST_API $ENV{HOST_API})
     if (EXISTS ${HOST_API})
@@ -75,20 +83,27 @@ target_link_libraries(starling-raw.wasm PRIVATE host_api extension_api builtins 
 
 option(USE_WASM_OPT "use wasm-opt to optimize the StarlingMonkey binary" ON)
 
+# Choose wasm-opt optimization level based on BUILD_MINIMAL
+if(BUILD_MINIMAL)
+    set(WASM_OPT_LEVEL "-Oz")
+else()
+    set(WASM_OPT_LEVEL "-O3")
+endif()
+
 # For release builds, use wasm-opt to optimize the generated wasm file.
 if (USE_WASM_OPT)
     if (CMAKE_BUILD_TYPE STREQUAL "Release")
         add_custom_command(
                 TARGET starling-raw.wasm
                 POST_BUILD
-                COMMAND ${WASM_OPT} --strip-debug -O3 -o starling-raw.wasm starling-raw.wasm
+                COMMAND ${WASM_OPT} --strip-debug ${WASM_OPT_LEVEL} -o starling-raw.wasm starling-raw.wasm
                 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
         )
     elseif (CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
         add_custom_command(
                 TARGET starling-raw.wasm
                 POST_BUILD
-                COMMAND ${WASM_OPT} -O3 -g -o starling-raw.wasm starling-raw.wasm
+                COMMAND ${WASM_OPT} ${WASM_OPT_LEVEL} -g -o starling-raw.wasm starling-raw.wasm
                 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
         )
     endif()

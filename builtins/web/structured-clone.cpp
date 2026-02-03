@@ -1,5 +1,7 @@
 #include "structured-clone.h"
+#ifdef ENABLE_BUILTIN_WEB_BLOB
 #include "blob.h"
+#endif
 
 #include "dom-exception.h"
 #include "mozilla/Assertions.h"
@@ -50,6 +52,7 @@ JSObject *ReadStructuredClone(JSContext *cx, JSStructuredCloneReader *r,
     return params_obj;
 
   }
+#ifdef ENABLE_BUILTIN_WEB_BLOB
   case SCTAG_DOM_BLOB: {
     JS::RootedString contentType(cx, JS_GetEmptyString(cx));
     UniqueChars chars(reinterpret_cast<char *>(bytes));
@@ -57,6 +60,7 @@ JSObject *ReadStructuredClone(JSContext *cx, JSStructuredCloneReader *r,
     RootedObject blob(cx, blob::Blob::create(cx, std::move(chars), len, contentType));
     return blob;
   }
+#endif
   default: {
     MOZ_ASSERT_UNREACHABLE("structured-clone undefined tag");
     return nullptr;
@@ -80,12 +84,14 @@ bool WriteStructuredClone(JSContext *cx, JSStructuredCloneWriter *w, JS::HandleO
         !JS_WriteBytes(w, (void *)slice.data, slice.len)) {
       return false;
     }
+#ifdef ENABLE_BUILTIN_WEB_BLOB
   } else if (blob::Blob::is_instance(obj)) {
     auto *data = blob::Blob::blob(obj);
     if (!JS_WriteUint32Pair(w, SCTAG_DOM_BLOB, data->length()) ||
         !JS_WriteBytes(w, (void *)data->begin(), data->length())) {
       return false;
     }
+#endif
   } else {
     return dom_exception::DOMException::raise(cx, "The object could not be cloned", "DataCloneError");
   }

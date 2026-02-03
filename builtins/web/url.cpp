@@ -1,12 +1,18 @@
+#ifdef ENABLE_BUILTIN_WEB_BLOB
 #include "blob.h"
+#endif
 #include "encode.h"
+#ifdef ENABLE_BUILTIN_WEB_FILE
 #include "file.h"
+#endif
 #include "rust-url.h"
 #include "sequence.hpp"
 #include "url.h"
 #include "worker-location.h"
 
+#ifdef ENABLE_BUILTIN_WEB_CRYPTO
 #include "crypto/uuid.h"
+#endif
 
 #include "js/Array.h"
 #include "js/AllocPolicy.h"
@@ -17,8 +23,12 @@
 
 namespace builtins::web::url {
 
+#ifdef ENABLE_BUILTIN_WEB_BLOB
 using blob::Blob;
+#endif
+#ifdef ENABLE_BUILTIN_WEB_FILE
 using file::File;
+#endif
 using worker_location::WorkerLocation;
 
 bool URLSearchParamsIterator::next(JSContext *cx, unsigned argc, JS::Value *vp) {
@@ -494,8 +504,10 @@ ACCESSOR(username)
 #undef ACCESSOR
 
 const JSFunctionSpec URL::static_methods[] = {
+#if defined(ENABLE_BUILTIN_WEB_BLOB) && defined(ENABLE_BUILTIN_WEB_CRYPTO)
     JS_FN("createObjectURL", createObjectURL, 1, JSPROP_ENUMERATE),
     JS_FN("revokeObjectURL", revokeObjectURL, 1, JSPROP_ENUMERATE),
+#endif
     JS_FS_END,
 };
 
@@ -548,6 +560,7 @@ struct UrlKeyHasher {
 
 static PersistentRooted<JS::GCHashMap<UrlKey, Heap<JSObject *>, UrlKeyHasher, js::SystemAllocPolicy>> URL_STORE;
 
+#if defined(ENABLE_BUILTIN_WEB_BLOB) && defined(ENABLE_BUILTIN_WEB_CRYPTO)
 bool URL::createObjectURL(JSContext *cx, unsigned argc, JS::Value *vp) {
   CallArgs args = JS::CallArgsFromVp(argc, vp);
   if (!args.requireAtLeast(cx, "createObjectURL", 1)) {
@@ -564,9 +577,15 @@ bool URL::createObjectURL(JSContext *cx, unsigned argc, JS::Value *vp) {
     return false;
   }
 
+#ifdef ENABLE_BUILTIN_WEB_FILE
   if (!Blob::is_instance(obj) && !File::is_instance(obj)) {
     return false;
   }
+#else
+  if (!Blob::is_instance(obj)) {
+    return false;
+  }
+#endif
 
   // To generate a new blob URL, run the following steps:
   // 1. Let result be the empty string.
@@ -660,6 +679,7 @@ JSObject *URL::getObjectURL(std::string &url_str) {
   auto url = URL_STORE.get().lookup(url_str);
   return url ? url->value() : nullptr;
 }
+#endif // ENABLE_BUILTIN_WEB_BLOB && ENABLE_BUILTIN_WEB_CRYPTO
 
 const jsurl::JSUrl *URL::url(JSObject *self) {
   MOZ_ASSERT(is_instance(self));

@@ -88,8 +88,10 @@ class URL : public BuiltinImpl<URL, FinalizableClassPolicy> {
   static bool origin_get(JSContext *cx, unsigned argc, JS::Value *vp);
   static bool searchParams_get(JSContext *cx, unsigned argc, JS::Value *vp);
 
+#if defined(ENABLE_BUILTIN_WEB_BLOB) && defined(ENABLE_BUILTIN_WEB_CRYPTO)
   static bool createObjectURL(JSContext *cx, unsigned argc, JS::Value *vp);
   static bool revokeObjectURL(JSContext *cx, unsigned argc, JS::Value *vp);
+#endif
 
   static bool toString(JSContext *cx, unsigned argc, JS::Value *vp);
   static bool toJSON(JSContext *cx, unsigned argc, JS::Value *vp);
@@ -121,7 +123,9 @@ public:
   static bool search(JSContext *cx, JS::HandleObject self, JS::MutableHandleValue rval);
   static bool username(JSContext *cx, JS::HandleObject self, JS::MutableHandleValue rval);
 
+#if defined(ENABLE_BUILTIN_WEB_BLOB) && defined(ENABLE_BUILTIN_WEB_CRYPTO)
   static JSObject *getObjectURL(std::string &url);
+#endif
 
   static JSObject *create(JSContext *cx, JS::HandleObject self, jsurl::SpecString url_str,
                           const jsurl::JSUrl *base = nullptr);
